@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sheet Music Finder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4rem 0;
+        }
+        .song-result:hover {
+            background-color: #f8f9fa;
+            cursor: pointer;
+        }
+        .loading {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center">
+                    <h1 class="display-4 mb-4">🎹 Sheet Music Finder</h1>
+                    <p class="lead mb-4">Find free piano sheets for any song</p>
+                    
+                    <!-- Search Box -->
+                    <div class="row justify-content-center">
+                        <div class="col-md-8">
+                            <div class="input-group input-group-lg">
+                                <input type="text" id="searchInput" class="form-control" placeholder="Search for a song or artist..." aria-label="Search for sheet music">
+                                <button class="btn btn-light" type="button" id="searchButton">
+                                    <i class="fas fa-search"></i> Search
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upload Option -->
+                    <div class="mt-3">
+                        <small class="text-light">Or <a href="#upload" class="text-warning" data-bs-toggle="collapse">upload a song</a> to identify</small>
+                    </div>
+
+                    <!-- Upload Collapse -->
+                    <div class="collapse mt-3" id="upload">
+                        <div class="card card-body bg-light text-dark">
+                            <input type="file" id="audioUpload" accept="audio/*" class="form-control">
+                            <small class="text-muted">Upload an MP3 to identify the song (coming soon)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="container mt-5">
+        <div id="resultsContainer">
+            <!-- Results will appear here -->
+        </div>
+        
+        <!-- Loading Spinner -->
+        <div class="loading text-center mt-5" id="loadingSpinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Searching for sheet music...</p>
+        </div>
+    </div>
+
+    <!-- Preloaded Song Data -->
+    <script>
+        // Pre-populated with popular songs - you can expand this
+        const songDatabase = [
+            {
+                title: "Imagine",
+                artist: "John Lennon",
+                difficulty: "Easy",
+                sources: [
+                    { site: "MuseScore", url: "https://musescore.com/user/1079681/scores/1135361", free: true },
+                    { site: "8notes", url: "https://www.8notes.com/scores/342.asp", free: true }
+                ]
+            },
+            {
+                title: "Clair de Lune",
+                artist: "Claude Debussy", 
+                difficulty: "Advanced",
+                sources: [
+                    { site: "IMSLP", url: "https://imslp.org/wiki/Clair_de_lune_(Debussy,_Claude)", free: true },
+                    { site: "MuseScore", url: "https://musescore.com/user/1079681/scores/1135361", free: true }
+                ]
+            },
+            {
+                title: "Für Elise",
+                artist: "Ludwig van Beethoven",
+                difficulty: "Intermediate", 
+                sources: [
+                    { site: "IMSLP", url: "https://imslp.org/wiki/Für_Elise_(Beethoven,_Ludwig_van)", free: true },
+                    { site: "8notes", url: "https://www.8notes.com/scores/125.asp", free: true }
+                ]
+            },
+            {
+                title: "All of Me",
+                artist: "John Legend",
+                difficulty: "Intermediate",
+                sources: [
+                    { site: "MuseScore", url: "https://musescore.com/user/1079681/scores/1135361", free: true }
+                ]
+            },
+            {
+                title: "River Flows In You", 
+                artist: "Yiruma",
+                difficulty: "Intermediate",
+                sources: [
+                    { site: "MuseScore", url: "https://musescore.com/user/1079681/scores/1135361", free: true },
+                    { site: "8notes", url: "https://www.8notes.com/scores/342.asp", free: true }
+                ]
+            },
+            {
+                title: "Comptine d'un autre été",
+                artist: "Yann Tiersen",
+                difficulty: "Intermediate",
+                sources: [
+                    { site: "MuseScore", url: "https://musescore.com/user/1079681/scores/1135361", free: true }
+                ]
+            }
+        ];
+    </script>
+
+    <!-- Main JavaScript -->
+    <script>
+        document.getElementById('searchButton').addEventListener('click', performSearch);
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        function performSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const resultsContainer = document.getElementById('resultsContainer');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            
+            if (!query) {
+                alert('Please enter a song name or artist');
+                return;
+            }
+
+            // Show loading
+            loadingSpinner.style.display = 'block';
+            resultsContainer.innerHTML = '';
+
+            // Simulate search delay
+            setTimeout(() => {
+                const results = songDatabase.filter(song => 
+                    song.title.toLowerCase().includes(query) || 
+                    song.artist.toLowerCase().includes(query)
+                );
+
+                displayResults(results);
+                loadingSpinner.style.display = 'none';
+            }, 800);
+        }
+
+        function displayResults(results) {
+            const container = document.getElementById('resultsContainer');
+            
+            if (results.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info text-center">
+                        <h4>No results found</h4>
+                        <p>Try searching for: Imagine, Clair de Lune, Für Elise, All of Me, River Flows In You</p>
+                        <button class="btn btn-primary mt-2" onclick="searchExternal()">
+                            <i class="fas fa-external-link-alt"></i> Search External Sites
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `<h3 class="mb-4">Found ${results.length} result(s)</h3>`;
+            
+            results.forEach(song => {
+                html += `
+                    <div class="card mb-3 song-result">
+                        <div class="card-body">
+                            <h5 class="card-title">${song.title}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">${song.artist}</h6>
+                            <span class="badge bg-${getDifficultyColor(song.difficulty)}">${song.difficulty}</span>
+                            
+                            <div class="mt-3">
+                                <strong>Available on:</strong>
+                                <div class="mt-2">
+                                    ${song.sources.map(source => `
+                                        <a href="${source.url}" target="_blank" class="btn btn-outline-primary btn-sm me-2 mb-2">
+                                            <i class="fas fa-external-link-alt"></i> ${source.site} ${source.free ? '🎵' : '💵'}
+                                        </a>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Add external search option
+            html += `
+                <div class="text-center mt-4">
+                    <button class="btn btn-outline-success" onclick="searchExternal()">
+                        <i class="fas fa-search-plus"></i> Search More Sites
+                    </button>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function getDifficultyColor(difficulty) {
+            const colors = {
+                'Easy': 'success',
+                'Intermediate': 'warning', 
+                'Advanced': 'danger'
+            };
+            return colors[difficulty] || 'secondary';
+        }
+
+        function searchExternal() {
+            const query = document.getElementById('searchInput').value || 'piano sheet music';
+            const encodedQuery = encodeURIComponent(query);
+            
+            // Open multiple external sites
+            const sites = [
+                `https://musescore.com/sheetmusic?text=${encodedQuery}`,
+                `https://www.8notes.com/search.asp?q=${encodedQuery}`,
+                `https://imslp.org/index.php?search=${encodedQuery}`,
+                `https://www.sheetmusicdirect.com/search?query=${encodedQuery}`
+            ];
+            
+            sites.forEach(site => window.open(site, '_blank'));
+        }
+
+        // Initialize with some results
+        window.addEventListener('load', () => {
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="text-center text-muted">
+                    <p>Enter a song name above to find sheet music</p>
+                    <small>Try: "Imagine" or "Clair de Lune"</small>
+                </div>
+            `;
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
